@@ -1,8 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { api, type MemberDTO } from '../lib/api.ts';
-import { auth, logOut, signInWithGoogle } from '../lib/firebase.ts';
 
 export type ToastVariant = 'success' | 'error' | 'warning' | 'info';
 
@@ -24,46 +22,33 @@ interface AppContextValue {
   dismissToast: (id: string) => void;
   isDark: boolean;
   toggleDark: () => void;
-  firebaseUser: FirebaseUser | null;
-  handleGoogleSignIn: () => Promise<void>;
-  handleGoogleSignOut: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 const ACTIVE_MEMBER_STORAGE_KEY = 'skillswap_active_member_id';
-const THEME_STORAGE_KEY = 'skillswap_theme';
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(() => {
     try {
-      return sessionStorage.getItem(ACTIVE_MEMBER_STORAGE_KEY);
+      return localStorage.getItem(ACTIVE_MEMBER_STORAGE_KEY);
     } catch {
       return null;
     }
   });
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-
   const [isDark, setIsDark] = useState<boolean>(true);
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
   }, [isDark]);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user);
-    });
-    return unsubscribe;
-  }, []);
-
   const membersQuery = useQuery({
     queryKey: ['members'],
     queryFn: api.getMembers,
-    staleTime: 10_000,
+    staleTime: 0,
   });
 
   const members = membersQuery.data?.members ?? [];
@@ -81,7 +66,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (activeMember && activeMember.id !== selectedMemberId) {
       setSelectedMemberId(activeMember.id);
       try {
-        sessionStorage.setItem(ACTIVE_MEMBER_STORAGE_KEY, activeMember.id);
+        localStorage.setItem(ACTIVE_MEMBER_STORAGE_KEY, activeMember.id);
       } catch {
         // Ignore storage failures
       }
@@ -107,7 +92,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (memberId: string) => {
       setSelectedMemberId(memberId);
       try {
-        sessionStorage.setItem(ACTIVE_MEMBER_STORAGE_KEY, memberId);
+        localStorage.setItem(ACTIVE_MEMBER_STORAGE_KEY, memberId);
       } catch {
         // Ignore storage failures
       }
@@ -128,26 +113,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsDark((prev) => !prev);
   }, []);
 
-  const handleGoogleSignIn = useCallback(async () => {
-    try {
-      await signInWithGoogle();
-      showToast('Signed in with Google successfully.', 'success');
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Google sign-in was cancelled.';
-      showToast(message, 'error');
-    }
-  }, [showToast]);
-
-  const handleGoogleSignOut = useCallback(async () => {
-    try {
-      await logOut();
-      showToast('Signed out of Google account.', 'info');
-    } catch {
-      showToast('Failed to sign out.', 'error');
-    }
-  }, [showToast]);
-
   const value = useMemo<AppContextValue>(
     () => ({
       members,
@@ -165,9 +130,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dismissToast,
       isDark,
       toggleDark,
-      firebaseUser,
-      handleGoogleSignIn,
-      handleGoogleSignOut,
     }),
     [
       members,
@@ -181,9 +143,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dismissToast,
       isDark,
       toggleDark,
-      firebaseUser,
-      handleGoogleSignIn,
-      handleGoogleSignOut,
     ],
   );
 

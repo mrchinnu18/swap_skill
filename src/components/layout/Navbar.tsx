@@ -3,8 +3,6 @@ import { NavLink } from 'react-router-dom';
 import {
   Check,
   ChevronDown,
-  LogIn,
-  LogOut,
   Menu,
   RotateCcw,
   X,
@@ -29,9 +27,6 @@ export function Navbar() {
     switchMember,
     refreshAllData,
     showToast,
-    firebaseUser,
-    handleGoogleSignIn,
-    handleGoogleSignOut,
   } = useApp();
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -198,36 +193,6 @@ export function Navbar() {
                       );
                     })}
                   </div>
-
-                  <div className="mt-1.5 border-t border-white/[0.08] pt-1.5">
-                    {firebaseUser ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSwitcherOpen(false);
-                          void handleGoogleSignOut();
-                        }}
-                        className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 font-mono text-[11px] text-[#8E96A5] transition-colors hover:bg-[#1B1E26] hover:text-white"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span className="truncate">
-                          Sign out ({firebaseUser.email})
-                        </span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSwitcherOpen(false);
-                          void handleGoogleSignIn();
-                        }}
-                        className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 font-mono text-[11px] text-[#8E96A5] transition-colors hover:bg-[#1B1E26] hover:text-white"
-                      >
-                        <LogIn className="h-3.5 w-3.5" />
-                        <span>Sign in with Google (Optional Auth)</span>
-                      </button>
-                    )}
-                  </div>
                 </div>
               )}
             </div>
@@ -247,7 +212,7 @@ export function Navbar() {
               aria-label="Roll Number"
               className="select-none rounded-[4px] border border-dashed border-white/[0.2] px-2.5 py-1 font-mono text-[11px] font-medium text-[#8E96A5] tabular-nums whitespace-nowrap shrink-0"
             >
-              Roll No:2601040059
+              Roll No: 2601040059
             </div>
 
             {/* Mobile Hamburger Button */}
@@ -316,7 +281,7 @@ export function Navbar() {
         onClose={() => setResetDialogOpen(false)}
         onConfirm={() => resetMutation.mutate()}
         title="Reset Demo Data?"
-        message="This will restore all 5 demo members to 10 starting credits, restore the original skill offers and slots, and clear all bookings, reviews, and transaction history in PostgreSQL."
+        message="This will wipe local browser storage (skillswap_data_v1) and immediately restore all 5 demo members, 15 skill offers, time slots, and the initial demo bookings and ledger."
         confirmLabel="Reset Demo Data"
         variant="danger"
         isPending={resetMutation.isPending}

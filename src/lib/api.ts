@@ -1,23 +1,6 @@
-import { getOptionalIdToken } from './firebase.ts';
+import { ApiError, localStore } from './localStore.ts';
 
-export class ApiError extends Error {
-  public readonly status: number;
-  public readonly code: string;
-  public readonly details?: Array<{ path: string; message: string }>;
-
-  constructor(
-    message: string,
-    status: number,
-    code = 'API_ERROR',
-    details?: Array<{ path: string; message: string }>,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
+export { ApiError };
 
 export interface MemberDTO {
   id: string;
@@ -74,7 +57,8 @@ export interface OfferReviewDTO {
   createdAt: string;
 }
 
-export interface OfferDetailDTO extends Omit<OfferCardDTO, 'totalSlotsCount' | 'nextAvailableSlot'> {
+export interface OfferDetailDTO
+  extends Omit<OfferCardDTO, 'totalSlotsCount' | 'nextAvailableSlot'> {
   mentorBio: string | null;
   slots: OfferSlotDTO[];
   reviews: OfferReviewDTO[];
@@ -192,72 +176,23 @@ export interface LeaderboardEntryDTO {
   creditsEarned: number;
 }
 
-async function request<T>(
-  path: string,
-  options: RequestInit & { memberId?: string | null } = {},
-): Promise<T> {
-  const { memberId, headers: customHeaders, ...rest } = options;
-  const headers = new Headers(customHeaders);
-
-  if (memberId) {
-    headers.set('x-member-id', memberId);
-  }
-
-  try {
-    const idToken = await getOptionalIdToken();
-    if (idToken) {
-      headers.set('Authorization', `Bearer ${idToken}`);
-    }
-  } catch {
-    // Firebase auth is optional in demo mode
-  }
-
-  if (typeof rest.body === 'string' && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-
-  const response = await fetch(path, { ...rest, headers });
-  const contentType = response.headers.get('content-type') || '';
-  const data = contentType.includes('application/json')
-    ? await response.json()
-    : null;
-
-  if (!response.ok) {
-    throw new ApiError(
-      data?.error || `Request failed (${response.status})`,
-      response.status,
-      data?.code || 'API_ERROR',
-      data?.details,
-    );
-  }
-
-  return data as T;
-}
-
+/**
+ * 100% client-side localStorage-backed API layer (zero /api/... fetch calls).
+ * Compatible with static Vercel hosting and persists across page refreshes.
+ */
 export const api = {
-  getMembers: () => request<{ members: MemberDTO[]; demoMode: boolean }>('/api/members'),
+  getMembers: async () => localStore.getMembers(),
 
-  getOffers: (params: {
+  getOffers: async (params: {
     search?: string;
     category?: string;
     level?: string;
     sort?: string;
-  }) => {
-    const qs = new URLSearchParams();
-    if (params.search) qs.set('search', params.search);
-    if (params.category && params.category !== 'All') qs.set('category', params.category);
-    if (params.level && params.level !== 'All') qs.set('level', params.level);
-    if (params.sort) qs.set('sort', params.sort);
-    return request<{
-      items: OfferCardDTO[];
-      pagination: { page: number; limit: number; total: number; totalPages: number };
-    }>(`/api/offers?${qs.toString()}`);
-  },
+  }) => localStore.getOffers(params),
 
-  getOfferById: (offerId: string) =>
-    request<{ offer: OfferDetailDTO }>(`/api/offers/${offerId}`),
+  getOfferById: async (offerId: string) => localStore.getOfferById(offerId),
 
-  createOffer: (
+  createOffer: async (
     memberId: string,
     payload: {
       title: string;
@@ -268,80 +203,37 @@ export const api = {
       creditCost: number;
       slots: string[];
     },
-  ) =>
-    request<{ offer: MemberOfferDTO; message: string }>('/api/offers', {
-      method: 'POST',
-      memberId,
-      body: JSON.stringify(payload),
-    }),
+  ) => localStore.createOffer(memberId, payload),
 
-  getMemberOffers: (memberId: string) =>
-    request<{ offers: MemberOfferDTO[] }>(`/api/members/${memberId}/offers`),
+  getMemberOffers: async (memberId: string) =>
+    localStore.getMemberOffers(memberId),
 
-  createBooking: (
+  createBooking: async (
     memberId: string,
     payload: { offerId: string; slotId: string },
-  ) =>
-    request<{ booking: { bookingCode: string; newBalance: number }; message: string }>(
-      '/api/bookings',
-      {
-        method: 'POST',
-        memberId,
-        body: JSON.stringify(payload),
-      },
-    ),
+  ) => localStore.createBooking(memberId, payload),
 
-  getLearnerBookings: (memberId: string) =>
-    request<{ bookings: LearnerBookingDTO[] }>(`/api/members/${memberId}/bookings`),
+  getLearnerBookings: async (memberId: string) =>
+    localStore.getLearnerBookings(memberId),
 
-  getMentorBookings: (memberId: string) =>
-    request<{ bookings: MentorBookingDTO[] }>('/api/mentor/bookings', { memberId }),
+  getMentorBookings: async (memberId: string) =>
+    localStore.getMentorBookings(memberId),
 
-  cancelBooking: (memberId: string, bookingId: string) =>
-    request<{
-      id: string;
-      status: 'Cancelled';
-      refundAmount: number;
-      message: string;
-    }>(`/api/bookings/${bookingId}/cancel`, {
-      method: 'POST',
-      memberId,
-    }),
+  cancelBooking: async (memberId: string, bookingId: string) =>
+    localStore.cancelBooking(memberId, bookingId),
 
-  completeBooking: (memberId: string, bookingId: string) =>
-    request<{
-      id: string;
-      status: 'Completed';
-      creditsEarned: number;
-      message: string;
-    }>(`/api/bookings/${bookingId}/complete`, {
-      method: 'POST',
-      memberId,
-    }),
+  completeBooking: async (memberId: string, bookingId: string) =>
+    localStore.completeBooking(memberId, bookingId),
 
-  submitReview: (
+  submitReview: async (
     memberId: string,
     bookingId: string,
     payload: { rating: number; comment?: string },
-  ) =>
-    request<{
-      review: { id: string; rating: number; comment: string | null };
-      offerRating: { averageRating: number; ratingCount: number };
-      message: string;
-    }>(`/api/bookings/${bookingId}/review`, {
-      method: 'POST',
-      memberId,
-      body: JSON.stringify(payload),
-    }),
+  ) => localStore.submitReview(memberId, bookingId, payload),
 
-  getWallet: (memberId: string) => request<WalletDTO>(`/api/wallet/${memberId}`),
+  getWallet: async (memberId: string) => localStore.getWallet(memberId),
 
-  getLeaderboard: () =>
-    request<{ leaderboard: LeaderboardEntryDTO[] }>('/api/leaderboard'),
+  getLeaderboard: async () => localStore.getLeaderboard(),
 
-  resetDemo: () =>
-    request<{ message: string; membersCount: number; offersCount: number; slotsCount: number }>(
-      '/api/demo/reset',
-      { method: 'POST' },
-    ),
+  resetDemo: async () => localStore.resetDemo(),
 };

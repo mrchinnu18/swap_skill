@@ -277,7 +277,7 @@ export function MarketplacePage() {
       {offersQuery.isError && (
         <div className="rounded-[10px] border border-[#FF5A5A]/30 bg-[#FF5A5A]/10 p-6 text-center">
           <p className="text-sm font-medium text-[#FF5A5A]">
-            Could not load skill offers from the server.
+            Could not load skill offers. Try refreshing or resetting demo data.
           </p>
           <button
             type="button"

@@ -41,7 +41,7 @@ export function WalletPage() {
             Credit Wallet
           </h1>
           <p className="mt-2 text-[13px] text-[#8E96A5]">
-            Transparent credit balance and immutable transaction ledger backed by PostgreSQL.
+            Transparent credit balance and immutable transaction ledger persisted locally with full mathematical integrity.
           </p>
         </div>
 
