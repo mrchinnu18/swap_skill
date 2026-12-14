@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: 'Syne', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg: #0C0D10;
+  --surface: #14161C;
+  --surface-subtle: #1B1E26;
+  --ink: #F2F4F8;
+  --ink-muted: #8E96A5;
+  --ink-faint: rgba(242, 244, 248, 0.12);
+  --accent: #FF5A36;
+  --accent-glow: rgba(255, 90, 54, 0.15);
+  --highlight: #00F0FF;
+}
+
+@layer base {
+  ::selection {
+    background: #FF5A36;
+    color: #ffffff;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #0C0D10;
+    color: #F2F4F8;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #0C0D10;
+    color: #F2F4F8;
+    background-image:
+      radial-gradient(circle at 10% 10%, rgba(255, 90, 54, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 90%, rgba(0, 240, 255, 0.03) 0%, transparent 45%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-header {
+  position: relative;
+  background: linear-gradient(135deg, #14161C 0%, rgba(20, 22, 28, 0.72) 100%);
+  border: 1px solid rgba(242, 244, 248, 0.12);
+  border-radius: 10px;
+}
+
+.deck-header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #FF5A36, transparent);
+  pointer-events: none;
+}
